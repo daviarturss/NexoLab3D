@@ -43,3 +43,6 @@ Para publicar online gratuitamente, conecte este repositório na **Vercel** com 
 ## Sobre o desenvolvimento
 
 Projeto idealizado, planejado e desenvolvido por mim com o auxílio de **Inteligência Artificial**, definindo toda a regra de negócio, identidade visual, fluxos financeiros e validações para o dia a dia da **NexoLab3D**.
+
+
+....
