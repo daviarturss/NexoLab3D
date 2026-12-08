@@ -35,6 +35,7 @@ export async function GET(request: Request) {
         ? {
             name: {
               contains: q,
+              mode: "insensitive",
             },
           }
         : undefined,

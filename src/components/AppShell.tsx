@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Calculator,
@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   Plus,
+  LogOut,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -31,17 +32,44 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [companyName, setCompanyName] = useState("NexoLab3D");
+  const [loggedUser, setLoggedUser] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
+
+  const isLoginPage = pathname === "/login";
 
   useEffect(() => {
+    if (isLoginPage) return;
     fetch("/api/settings")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.companyName) setCompanyName(data.companyName);
       })
       .catch(() => {});
-  }, [pathname]);
+
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.username) setLoggedUser(data.username);
+        if (typeof data?.authRequired === "boolean")
+          setAuthRequired(data.authRequired);
+      })
+      .catch(() => {});
+  }, [pathname, isLoginPage]);
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setLoggedUser(null);
+    setMobileOpen(false);
+    router.replace("/login");
+    router.refresh();
+  }
+
+  if (isLoginPage) {
+    return <>{children}</>;
+  }
 
   const SidebarContent = (
     <div className="flex h-full flex-col border-r border-zinc-800/90 bg-black text-zinc-200">
@@ -112,10 +140,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="border-t border-zinc-800/80 p-4">
         <div className="rounded-xl bg-zinc-900/90 p-3 text-xs text-zinc-400 ring-1 ring-zinc-800">
-          <p className="font-semibold text-zinc-200">FDM &amp; SLA Sob Demanda</p>
-          <p className="mt-1 leading-relaxed text-zinc-500">
-            Banco SQLite local integrado • NexoLab3D.
-          </p>
+          {loggedUser ? (
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+                  Conectado como
+                </p>
+                <p className="truncate font-semibold text-zinc-100">
+                  {loggedUser}
+                </p>
+              </div>
+              {authRequired && (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 transition hover:border-rose-500/40 hover:text-rose-300"
+                  title="Sair do sistema"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sair
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="font-semibold text-zinc-200">
+                FDM &amp; SLA Sob Demanda
+              </p>
+              <p className="mt-1 leading-relaxed text-zinc-500">
+                Gestão Integrada • NexoLab3D
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>

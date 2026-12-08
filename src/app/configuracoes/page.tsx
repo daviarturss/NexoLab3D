@@ -445,7 +445,7 @@ export default function ConfiguracoesPage() {
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-6">
             <div className="flex items-center gap-2 text-sm font-semibold text-white">
               <Database className="h-4 w-4 text-lime-400" />
-              Gerenciamento dos Dados Locais (SQLite)
+              Gerenciamento do Banco de Dados
             </div>
             <p className="mt-1 text-xs text-zinc-400">
               Você pode zerar todos os lançamentos a qualquer momento ou carregar
