@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model BusinessSettings {
+  id                     String   @id @default("default")
+  companyName            String   @default("NexoLab3D")
+  kwhPrice               Float    @default(0.95)
+  laborHourlyRate        Float    @default(35.0)
+  defaultFailureRatePct  Float    @default(10.0)
+  defaultTaxRatePct      Float    @default(6.0)
+  defaultPaymentFeePct   Float    @default(3.5)
+  defaultProfitMarginPct Float    @default(45.0)
+  slaConsumablePerMl     Float    @default(0.05) // álcool IPA, papel, luvas, cura
+  monthlyFixedOverhead   Float    @default(650.0)
+  updatedAt              DateTime @updatedAt
+}
+
+model Printer {
+  id                  String      @id @default(cuid())
+  name                String
+  technology          String      // "FDM" | "SLA"
+  model               String?
+  powerWatts          Float       @default(150)
+  purchaseCost        Float       @default(2500)
+  lifespanHours       Float       @default(4000)
+  maintenancePerHour  Float       @default(0.6) // bicos, FEP, correias, lubrificação
+  active              Boolean     @default(true)
+  notes               String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  orderItems          OrderItem[]
+  savedParts          SavedPart[]
+}
+
+model Supply {
+  id               String           @id @default(cuid())
+  name             String
+  category         String           // "FILAMENT" | "RESIN" | "PACKAGING" | "POST_PROCESSING" | "PART"
+  materialType     String?          // "PLA" | "PETG" | "ABS" | "TPU" | "RESIN_STD" | "RESIN_ABS_LIKE" | etc.
+  color            String?
+  brand            String?
+  unit             String           @default("g") // "g" | "ml" | "un"
+  packageSize      Float            @default(1000)
+  currentStock     Float            @default(1000)
+  minStock         Float            @default(250)
+  lastPackagePrice Float            @default(120)
+  unitCost         Float            @default(0.12) // R$ por g, ml ou un
+  active           Boolean          @default(true)
+  notes            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  movements        SupplyMovement[]
+  orderItems       OrderItem[]
+  transactions     Transaction[]
+  savedParts       SavedPart[]
+}
+
+model SupplyMovement {
+  id        String   @id @default(cuid())
+  supplyId  String
+  supply    Supply   @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  type      String   // "IN" | "OUT" | "LOSS" | "ADJUSTMENT"
+  quantity  Float    // sempre positivo na entrada/saída, interpretado pelo type
+  unitCost  Float?
+  totalCost Float?
+  reason    String?
+  orderId   String?
+  createdAt DateTime @default(now())
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  email     String?
+  document  String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  orderNumber     Int           @unique
+  customerId      String?
+  customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  title           String
+  status          String        @default("ORCAMENTO") // "ORCAMENTO" | "APROVADO" | "IMPRIMINDO" | "POS_PROCESSAMENTO" | "PRONTO" | "ENTREGUE" | "CANCELADO"
+  paymentStatus   String        @default("PENDENTE") // "PENDENTE" | "PARCIAL" | "PAGO"
+  paymentMethod   String?       // "PIX" | "CARTAO_CREDITO" | "CARTAO_DEBITO" | "DINHEIRO" | "BOLETO" | "TRANSFERENCIA"
+  dueDate         DateTime?
+  paidAmount      Float         @default(0)
+  totalCost       Float         @default(0)
+  totalSale       Float         @default(0)
+  feesAndTaxes    Float         @default(0)
+  netProfit       Float         @default(0)
+  marginPct       Float         @default(0)
+  stockDeducted   Boolean       @default(false)
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  items           OrderItem[]
+  transactions    Transaction[]
+}
+
+model OrderItem {
+  id                 String   @id @default(cuid())
+  orderId            String
+  order              Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  description        String
+  technology         String   @default("FDM") // "FDM" | "SLA"
+  printerId          String?
+  printer            Printer? @relation(fields: [printerId], references: [id], onDelete: SetNull)
+  supplyId           String?
+  supply             Supply?  @relation(fields: [supplyId], references: [id], onDelete: SetNull)
+  quantity           Int      @default(1)
+  materialAmount     Float    @default(0) // g ou ml (total ou por unidade * qty — armazenaremos TOTAL do item)
+  printTimeHours     Float    @default(0) // horas totais
+  laborMinutes       Float    @default(0) // minutos totais
+  materialCost       Float    @default(0)
+  energyCost         Float    @default(0)
+  machineCost        Float    @default(0)
+  laborCost          Float    @default(0)
+  extraCost          Float    @default(0)
+  failureCost        Float    @default(0)
+  totalCost          Float    @default(0)
+  salePrice          Float    @default(0)
+  feesAndTaxes       Float    @default(0)
+  netProfit          Float    @default(0)
+  createdAt          DateTime @default(now())
+}
+
+model Transaction {
+  id            String    @id @default(cuid())
+  type          String    // "INCOME" | "EXPENSE"
+  description   String
+  category      String    // "VENDA_PEDIDO" | "INSUMOS" | "ENERGIA" | "MANUTENCAO" | "EMBALAGEM" | "IMPOSTOS" | "SOFTWARE_MODELOS" | "PRO_LABORE" | "FRETE" | "EQUIPAMENTO" | "OUTROS"
+  amount        Float
+  dueDate       DateTime
+  paidAt        DateTime?
+  status        String    @default("PENDING") // "PENDING" | "PAID" | "OVERDUE"
+  paymentMethod String?
+  orderId       String?
+  order         Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  supplyId      String?
+  supply        Supply?   @relation(fields: [supplyId], references: [id], onDelete: SetNull)
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model SavedPart {
+  id               String   @id @default(cuid())
+  name             String
+  technology       String   @default("FDM")
+  printerId        String?
+  printer          Printer? @relation(fields: [printerId], references: [id], onDelete: SetNull)
+  supplyId         String?
+  supply           Supply?  @relation(fields: [supplyId], references: [id], onDelete: SetNull)
+  materialPerUnit  Float    @default(0)
+  materialUnitCost Float    @default(0.12)
+  printHours       Int      @default(0)
+  printMinutes     Int      @default(0)
+  laborMinutes     Float    @default(0)
+  extraCost        Float    @default(0)
+  failureRatePct   Float    @default(10)
+  taxRatePct       Float    @default(6)
+  paymentFeePct    Float    @default(3.5)
+  mode             String   @default("MARGIN")
+  targetMarginPct  Float    @default(45)
+  fixedSalePrice   Float    @default(0)
+  unitCost         Float    @default(0)
+  unitSalePrice    Float    @default(0)
+  unitProfit       Float    @default(0)
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Partner {
+  id        String          @id @default(cuid())
+  name      String
+  role      String?
+  sharePct  Float           @default(0)
+  pixKey    String?
+  active    Boolean         @default(true)
+  notes     String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  payouts   PartnerPayout[]
+}
+
+model ProfitDistribution {
+  id               String          @id @default(cuid())
+  title            String
+  totalAmount      Float
+  partnersTotalPct Float
+  partnersAmount   Float
+  companyPct       Float
+  companyAmount    Float
+  installments     Int             @default(1)
+  referenceDate    DateTime        @default(now())
+  notes            String?
+  createdAt        DateTime        @default(now())
+  payouts          PartnerPayout[]
+}
+
+model PartnerPayout {
+  id                String             @id @default(cuid())
+  distributionId    String
+  distribution      ProfitDistribution @relation(fields: [distributionId], references: [id], onDelete: Cascade)
+  partnerId         String?
+  partner           Partner?           @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  partnerName       String
+  sharePct          Float
+  installmentNumber Int                @default(1)
+  totalInstallments Int                @default(1)
+  amount            Float
+  dueDate           DateTime           @default(now())
+  status            String             @default("PENDING") // "PENDING" | "PAID"
+  paidAt            DateTime?
+  createdAt         DateTime           @default(now())
+}
