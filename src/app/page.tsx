@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
-  TrendingUp,
+  CalendarClock,
   TrendingDown,
   Wallet,
   Percent,
@@ -51,6 +51,7 @@ interface DashboardData {
     revenuePaid: number;
     expensePaid: number;
     netCashflow: number;
+    projectedBalance: number;
     receivablePending: number;
     payablePending: number;
     ordersRevenue: number;
@@ -266,11 +267,22 @@ export default function DashboardPage() {
           {/* Primary KPIs */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label="Receita Realizada"
-              value={formatBRL(data.kpis.revenuePaid)}
-              subtext={`A receber: ${formatBRL(data.kpis.receivablePending)}`}
-              icon={<TrendingUp className="h-4 w-4" />}
-              tone="positive"
+              label="Saldo atual (caixa)"
+              value={formatBRL(data.kpis.netCashflow)}
+              subtext={`Lucro dos pedidos: ${formatBRL(data.kpis.ordersNetProfit)}`}
+              icon={<Wallet className="h-4 w-4" />}
+              tone={data.kpis.netCashflow >= 0 ? "positive" : "negative"}
+            />
+            <StatCard
+              label="Projeção (Saldo Previsto)"
+              value={formatBRL(data.kpis.projectedBalance)}
+              subtext={
+                data.kpis.payablePending > 0
+                  ? `A receber: +${formatBRL(data.kpis.receivablePending)} • A pagar: −${formatBRL(data.kpis.payablePending)}`
+                  : `A receber: +${formatBRL(data.kpis.receivablePending)}`
+              }
+              icon={<CalendarClock className="h-4 w-4" />}
+              tone={data.kpis.projectedBalance >= 0 ? "positive" : "warning"}
             />
             <StatCard
               label="Despesas Pagas"
@@ -278,13 +290,6 @@ export default function DashboardPage() {
               subtext={`A pagar: ${formatBRL(data.kpis.payablePending)}`}
               icon={<TrendingDown className="h-4 w-4" />}
               tone="negative"
-            />
-            <StatCard
-              label="Saldo Líquido (Caixa)"
-              value={formatBRL(data.kpis.netCashflow)}
-              subtext={`Lucro dos pedidos: ${formatBRL(data.kpis.ordersNetProfit)}`}
-              icon={<Wallet className="h-4 w-4" />}
-              tone={data.kpis.netCashflow >= 0 ? "positive" : "negative"}
             />
             <StatCard
               label="Margem Média (Pedidos)"

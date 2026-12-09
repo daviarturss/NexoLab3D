@@ -110,6 +110,9 @@ export async function GET(request: Request) {
         .filter((t) => t.type === "EXPENSE" && t.status !== "PAID")
         .reduce((s, t) => s + t.amount, 0)
     );
+    const projectedBalance = round2(
+      netCashflow + receivablePending - payablePending
+    );
 
     const overdueTransactions = allTransactions.filter(
       (t) => t.status === "OVERDUE"
@@ -258,6 +261,7 @@ export async function GET(request: Request) {
         revenuePaid,
         expensePaid,
         netCashflow,
+        projectedBalance,
         receivablePending,
         payablePending,
         ordersRevenue,
