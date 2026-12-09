@@ -14,6 +14,7 @@ import {
   Badge,
   Modal,
   ToastBanner,
+  NumberInput,
 } from "@/components/UiPrimitives";
 import { formatBRL } from "@/lib/format";
 
@@ -201,16 +202,10 @@ export default function ConfiguracoesPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Tarifa Energia (R$/kWh)
                 </label>
-                <input
-                  type="number"
-                  step="0.01"
+                <NumberInput
+                  min={0}
                   value={settings.kwhPrice}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      kwhPrice: Number(e.target.value),
-                    })
-                  }
+                  onChange={(v) => setSettings({ ...settings, kwhPrice: v })}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -218,15 +213,11 @@ export default function ConfiguracoesPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Mão de Obra (R$/hora)
                 </label>
-                <input
-                  type="number"
-                  step="1"
+                <NumberInput
+                  min={0}
                   value={settings.laborHourlyRate}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      laborHourlyRate: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setSettings({ ...settings, laborHourlyRate: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -238,15 +229,12 @@ export default function ConfiguracoesPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Taxa de Falha Padrão (%)
                 </label>
-                <input
-                  type="number"
-                  step="0.5"
+                <NumberInput
+                  min={0}
+                  max={90}
                   value={settings.defaultFailureRatePct}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      defaultFailureRatePct: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setSettings({ ...settings, defaultFailureRatePct: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -255,15 +243,12 @@ export default function ConfiguracoesPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Imposto Padrão (%)
                 </label>
-                <input
-                  type="number"
-                  step="0.5"
+                <NumberInput
+                  min={0}
+                  max={80}
                   value={settings.defaultTaxRatePct}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      defaultTaxRatePct: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setSettings({ ...settings, defaultTaxRatePct: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -275,15 +260,12 @@ export default function ConfiguracoesPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Taxa Pagamento Padrão (%)
                 </label>
-                <input
-                  type="number"
-                  step="0.5"
+                <NumberInput
+                  min={0}
+                  max={50}
                   value={settings.defaultPaymentFeePct}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      defaultPaymentFeePct: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setSettings({ ...settings, defaultPaymentFeePct: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -292,15 +274,12 @@ export default function ConfiguracoesPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Margem Líquida Padrão (%)
                 </label>
-                <input
-                  type="number"
-                  step="1"
+                <NumberInput
+                  min={0}
+                  max={90}
                   value={settings.defaultProfitMarginPct}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      defaultProfitMarginPct: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setSettings({ ...settings, defaultProfitMarginPct: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -312,15 +291,11 @@ export default function ConfiguracoesPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Consumível SLA (R$/ml)
                 </label>
-                <input
-                  type="number"
-                  step="0.01"
+                <NumberInput
+                  min={0}
                   value={settings.slaConsumablePerMl}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      slaConsumablePerMl: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setSettings({ ...settings, slaConsumablePerMl: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -329,15 +304,11 @@ export default function ConfiguracoesPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Custo Fixo Mensal (R$)
                 </label>
-                <input
-                  type="number"
-                  step="10"
+                <NumberInput
+                  min={0}
                   value={settings.monthlyFixedOverhead}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      monthlyFixedOverhead: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setSettings({ ...settings, monthlyFixedOverhead: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -521,14 +492,12 @@ export default function ConfiguracoesPage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Potência Média (Watts)
               </label>
-              <input
-                type="number"
+              <NumberInput
+                min={0}
+                integer
                 value={printerForm.powerWatts}
-                onChange={(e) =>
-                  setPrinterForm({
-                    ...printerForm,
-                    powerWatts: Number(e.target.value),
-                  })
+                onChange={(v) =>
+                  setPrinterForm({ ...printerForm, powerWatts: v })
                 }
                 className={`${INPUT_CLASS} tabular-nums`}
               />
@@ -537,14 +506,11 @@ export default function ConfiguracoesPage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Valor de Compra (R$)
               </label>
-              <input
-                type="number"
+              <NumberInput
+                min={0}
                 value={printerForm.purchaseCost}
-                onChange={(e) =>
-                  setPrinterForm({
-                    ...printerForm,
-                    purchaseCost: Number(e.target.value),
-                  })
+                onChange={(v) =>
+                  setPrinterForm({ ...printerForm, purchaseCost: v })
                 }
                 className={`${INPUT_CLASS} tabular-nums`}
               />
@@ -556,15 +522,12 @@ export default function ConfiguracoesPage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Vida Útil Estimada (horas)
               </label>
-              <input
-                type="number"
+              <NumberInput
                 min={100}
+                integer
                 value={printerForm.lifespanHours}
-                onChange={(e) =>
-                  setPrinterForm({
-                    ...printerForm,
-                    lifespanHours: Number(e.target.value),
-                  })
+                onChange={(v) =>
+                  setPrinterForm({ ...printerForm, lifespanHours: v })
                 }
                 className={`${INPUT_CLASS} tabular-nums`}
               />
@@ -573,15 +536,11 @@ export default function ConfiguracoesPage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Manutenção / Hora (R$)
               </label>
-              <input
-                type="number"
-                step="0.05"
+              <NumberInput
+                min={0}
                 value={printerForm.maintenancePerHour}
-                onChange={(e) =>
-                  setPrinterForm({
-                    ...printerForm,
-                    maintenancePerHour: Number(e.target.value),
-                  })
+                onChange={(v) =>
+                  setPrinterForm({ ...printerForm, maintenancePerHour: v })
                 }
                 className={`${INPUT_CLASS} tabular-nums`}
               />

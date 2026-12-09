@@ -19,6 +19,7 @@ import {
   Badge,
   Modal,
   ToastBanner,
+  NumberInput,
 } from "@/components/UiPrimitives";
 import {
   formatBRL,
@@ -736,15 +737,11 @@ export default function EstoquePage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Gramatura Atual (g) *
               </label>
-              <input
-                required
-                type="number"
+              <NumberInput
                 min={0}
-                step="1"
+                integer
                 value={form.currentStock}
-                onChange={(e) =>
-                  setForm({ ...form, currentStock: Number(e.target.value) })
-                }
+                onChange={(v) => setForm({ ...form, currentStock: v })}
                 className={`${INPUT_CLASS} tabular-nums`}
               />
               <p className="mt-1 text-[11px] text-zinc-500">
@@ -755,15 +752,10 @@ export default function EstoquePage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Preço Pago (bobina 1kg — R$) *
               </label>
-              <input
-                required
-                type="number"
+              <NumberInput
                 min={0}
-                step="0.01"
                 value={form.lastPackagePrice}
-                onChange={(e) =>
-                  setForm({ ...form, lastPackagePrice: Number(e.target.value) })
-                }
+                onChange={(v) => setForm({ ...form, lastPackagePrice: v })}
                 className={`${INPUT_CLASS} tabular-nums`}
               />
               <p className="mt-1 text-[11px] text-lime-400 tabular-nums">
@@ -790,13 +782,11 @@ export default function EstoquePage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Alerta Estoque Mínimo (g)
               </label>
-              <input
-                type="number"
+              <NumberInput
                 min={0}
+                integer
                 value={form.minStock}
-                onChange={(e) =>
-                  setForm({ ...form, minStock: Number(e.target.value) })
-                }
+                onChange={(v) => setForm({ ...form, minStock: v })}
                 className={`${INPUT_CLASS} tabular-nums`}
               />
             </div>
@@ -905,17 +895,12 @@ export default function EstoquePage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Gramatura Atual (g)
                 </label>
-                <input
-                  required
-                  type="number"
+                <NumberInput
                   min={0}
-                  step="1"
+                  integer
                   value={editForm.currentStock}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      currentStock: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setEditForm({ ...editForm, currentStock: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -924,17 +909,11 @@ export default function EstoquePage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Preço Pago (bobina 1kg — R$)
                 </label>
-                <input
-                  required
-                  type="number"
+                <NumberInput
                   min={0}
-                  step="0.01"
                   value={editForm.lastPackagePrice}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      lastPackagePrice: Number(e.target.value),
-                    })
+                  onChange={(v) =>
+                    setEditForm({ ...editForm, lastPackagePrice: v })
                   }
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
@@ -962,16 +941,11 @@ export default function EstoquePage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Alerta Mínimo (g)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
+                  integer
                   value={editForm.minStock}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      minStock: Number(e.target.value),
-                    })
-                  }
+                  onChange={(v) => setEditForm({ ...editForm, minStock: v })}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -1046,15 +1020,12 @@ export default function EstoquePage() {
                     ? "Peso atual exato (g)"
                     : "Gramatura (g)"}
                 </label>
-                <input
+                <NumberInput
                   required
-                  type="number"
                   min={1}
-                  step="1"
+                  integer
                   value={movForm.quantity}
-                  onChange={(e) =>
-                    setMovForm({ ...movForm, quantity: Number(e.target.value) })
-                  }
+                  onChange={(v) => setMovForm({ ...movForm, quantity: v })}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -1064,18 +1035,10 @@ export default function EstoquePage() {
                   <label className="mb-1 block text-xs font-medium text-zinc-300">
                     Valor Pago (R$)
                   </label>
-                  <input
-                    required
-                    type="number"
+                  <NumberInput
                     min={0}
-                    step="0.01"
                     value={movForm.totalCost}
-                    onChange={(e) =>
-                      setMovForm({
-                        ...movForm,
-                        totalCost: Number(e.target.value),
-                      })
-                    }
+                    onChange={(v) => setMovForm({ ...movForm, totalCost: v })}
                     className={`${INPUT_CLASS} tabular-nums`}
                   />
                 </div>

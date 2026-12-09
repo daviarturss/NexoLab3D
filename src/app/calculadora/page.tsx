@@ -26,6 +26,7 @@ import {
   Modal,
   ToastBanner,
   Badge,
+  NumberInput,
 } from "@/components/UiPrimitives";
 import {
   calculate3DPricing,
@@ -819,11 +820,12 @@ export default function CalculadoraPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Quantidade de Peças
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={1}
+                  integer
                   value={quantity}
-                  onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
+                  onChange={(v) => setQuantity(Math.max(1, v || 1))}
+                  placeholder="1"
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -834,12 +836,10 @@ export default function CalculadoraPage() {
                     ? "Volume por peça (ml)"
                     : "Peso por peça (gramas)"}
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
-                  step="0.1"
                   value={materialPerUnit}
-                  onChange={(e) => setMaterialPerUnit(Number(e.target.value))}
+                  onChange={setMaterialPerUnit}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -850,12 +850,10 @@ export default function CalculadoraPage() {
                     ? "Custo da Resina (R$ / 1 L)"
                     : "Custo do Filamento (R$ / 1 kg)"}
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
-                  step="0.01"
                   value={filamentPricePerKg}
-                  onChange={(e) => setFilamentPricePerKg(Number(e.target.value))}
+                  onChange={setFilamentPricePerKg}
                   className={`${INPUT_CLASS} tabular-nums`}
                   placeholder="Ex: 129,00"
                 />
@@ -869,12 +867,10 @@ export default function CalculadoraPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Custos Extras (argola, embalagem, ímãs, pintura — R$)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
-                  step="0.5"
                   value={extraCost}
-                  onChange={(e) => setExtraCost(Number(e.target.value))}
+                  onChange={setExtraCost}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -904,11 +900,11 @@ export default function CalculadoraPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Impressão (Horas totais)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
+                  integer
                   value={printHours}
-                  onChange={(e) => setPrintHours(Number(e.target.value))}
+                  onChange={setPrintHours}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -916,12 +912,12 @@ export default function CalculadoraPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Impressão (Minutos)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   max={59}
+                  integer
                   value={printMinutes}
-                  onChange={(e) => setPrintMinutes(Number(e.target.value))}
+                  onChange={setPrintMinutes}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -929,11 +925,11 @@ export default function CalculadoraPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Mão de Obra / Acabamento (min)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
+                  integer
                   value={laborMinutes}
-                  onChange={(e) => setLaborMinutes(Number(e.target.value))}
+                  onChange={setLaborMinutes}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -942,13 +938,11 @@ export default function CalculadoraPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Margem de Falha / Perda (%)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   max={80}
-                  step="0.5"
                   value={failureRatePct}
-                  onChange={(e) => setFailureRatePct(Number(e.target.value))}
+                  onChange={setFailureRatePct}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -956,13 +950,11 @@ export default function CalculadoraPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Impostos sobre Venda (%)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   max={60}
-                  step="0.5"
                   value={taxRatePct}
-                  onChange={(e) => setTaxRatePct(Number(e.target.value))}
+                  onChange={setTaxRatePct}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -970,13 +962,11 @@ export default function CalculadoraPage() {
                 <label className="mb-1 block text-xs font-medium text-zinc-300">
                   Taxa Pagamento / Cartão (%)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   max={40}
-                  step="0.5"
                   value={paymentFeePct}
-                  onChange={(e) => setPaymentFeePct(Number(e.target.value))}
+                  onChange={setPaymentFeePct}
                   className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
@@ -1047,12 +1037,10 @@ export default function CalculadoraPage() {
                   <label className="mb-1 block text-xs font-medium text-zinc-300">
                     Preço Total de Venda que deseja cobrar (R$)
                   </label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min={0}
-                    step="1"
                     value={fixedSalePrice}
-                    onChange={(e) => setFixedSalePrice(Number(e.target.value))}
+                    onChange={setFixedSalePrice}
                     className="w-full rounded-xl border border-lime-400/50 bg-zinc-950 px-3.5 py-2.5 text-base font-bold text-lime-400 tabular-nums focus:border-lime-400 focus:outline-none"
                   />
                 </div>

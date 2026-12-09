@@ -16,6 +16,7 @@ import {
   Badge,
   Modal,
   ToastBanner,
+  NumberInput,
 } from "@/components/UiPrimitives";
 import {
   formatBRL,
@@ -545,15 +546,12 @@ export default function FinanceiroPage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Valor (R$) *
               </label>
-              <input
+              <NumberInput
                 required
-                type="number"
                 min={0.01}
-                step="0.01"
-                value={form.amount || ""}
-                onChange={(e) =>
-                  setForm({ ...form, amount: Number(e.target.value) })
-                }
+                value={form.amount}
+                onChange={(v) => setForm({ ...form, amount: v })}
+                placeholder="Ex: 150,00"
                 className={`${INPUT_CLASS} tabular-nums`}
               />
             </div>

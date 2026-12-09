@@ -1,7 +1,115 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { X, CheckCircle2, AlertCircle } from "lucide-react";
+
+function formatNumberForInput(value: number): string {
+  if (!Number.isFinite(value) || value === 0) return "";
+  return String(value).replace(".", ",");
+}
+
+export function NumberInput({
+  value,
+  onChange,
+  min,
+  max,
+  integer = false,
+  placeholder = "0",
+  className = "",
+  required = false,
+  disabled = false,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  integer?: boolean;
+  placeholder?: string;
+  className?: string;
+  required?: boolean;
+  disabled?: boolean;
+}) {
+  const [text, setText] = useState<string>(() => formatNumberForInput(value));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setText(formatNumberForInput(value));
+    }
+  }, [value, focused]);
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    let raw = e.target.value;
+
+    if (integer) {
+      raw = raw.replace(/\D/g, "");
+    } else {
+      raw = raw.replace(/[^0-9.,]/g, "");
+      const firstSepIdx = raw.search(/[.,]/);
+      if (firstSepIdx !== -1) {
+        const before = raw.slice(0, firstSepIdx);
+        const sep = raw[firstSepIdx];
+        const after = raw.slice(firstSepIdx + 1).replace(/[.,]/g, "");
+        raw = `${before}${sep}${after}`;
+      }
+    }
+
+    // Remove zeros à esquerda antes de outro dígito (ex: "0250" -> "250", "030" -> "30"),
+    // mas mantém "0,5" ou "0.5" intactos.
+    raw = raw.replace(/^0+(?=\d)/, "");
+
+    setText(raw);
+
+    if (raw === "" || raw === "," || raw === ".") {
+      onChange(0);
+      return;
+    }
+
+    const parsed = Number(raw.replace(",", "."));
+    if (Number.isFinite(parsed)) {
+      onChange(parsed);
+    }
+  }
+
+  function handleBlur() {
+    setFocused(false);
+    const trimmed = text.trim();
+    if (trimmed === "" || trimmed === "," || trimmed === ".") {
+      const fallback = min !== undefined && min > 0 ? min : 0;
+      onChange(fallback);
+      setText(formatNumberForInput(fallback));
+      return;
+    }
+
+    let num = Number(trimmed.replace(",", "."));
+    if (!Number.isFinite(num)) {
+      num = min !== undefined && min > 0 ? min : 0;
+    }
+    if (integer) {
+      num = Math.round(num);
+    }
+    if (min !== undefined && num < min) num = min;
+    if (max !== undefined && num > max) num = max;
+
+    onChange(num);
+    setText(formatNumberForInput(num));
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode={integer ? "numeric" : "decimal"}
+      value={text}
+      placeholder={placeholder}
+      required={required}
+      disabled={disabled}
+      onFocus={() => setFocused(true)}
+      onBlur={handleBlur}
+      onChange={handleChange}
+      className={className}
+    />
+  );
+}
 
 export function PageHeader({
   title,

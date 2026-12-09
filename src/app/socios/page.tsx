@@ -26,6 +26,7 @@ import {
   Badge,
   Modal,
   ToastBanner,
+  NumberInput,
 } from "@/components/UiPrimitives";
 import {
   formatBRL,
@@ -785,14 +786,10 @@ export default function SociosPage() {
                   Valor que {withdrawalSim?.selected.name || "o sócio"} deseja
                   sacar (R$)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
-                  step="1"
                   value={withdrawDesiredAmount}
-                  onChange={(e) =>
-                    setWithdrawDesiredAmount(Number(e.target.value))
-                  }
+                  onChange={setWithdrawDesiredAmount}
                   className="w-full rounded-xl border border-lime-400/40 bg-black px-3.5 py-2.5 text-lg font-bold text-lime-400 tabular-nums focus:border-lime-400 focus:outline-none"
                   placeholder="Ex: 100"
                 />
@@ -1113,19 +1110,18 @@ export default function SociosPage() {
               <label className="mb-1 block text-xs font-medium text-zinc-300">
                 Percentual de Participação (%) *
               </label>
-              <input
+              <NumberInput
                 required
-                type="number"
                 min={0.1}
                 max={maxAllowedShare}
-                step="any"
                 value={partnerForm.sharePct}
-                onChange={(e) =>
+                onChange={(v) =>
                   setPartnerForm({
                     ...partnerForm,
-                    sharePct: Number(e.target.value),
+                    sharePct: v,
                   })
                 }
+                placeholder="Ex: 15"
                 className={`${INPUT_CLASS} tabular-nums`}
               />
               <p className="mt-1 text-[11px] text-lime-400">
