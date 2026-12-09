@@ -134,11 +134,11 @@ interface DashboardData {
 }
 
 const PIE_COLORS = [
-  "#a3e635",
-  "#65a30d",
+  "#8ec449",
+  "#608d2a",
   "#d4d4d8",
   "#71717a",
-  "#bef264",
+  "#a5d365",
   "#52525b",
   "#4d7c0f",
 ];
@@ -603,7 +603,7 @@ export default function DashboardPage() {
                     <Bar
                       dataKey="receita"
                       name="Receitas"
-                      fill="#a3e635"
+                      fill="#8ec449"
                       radius={[6, 6, 0, 0]}
                     />
                     <Bar

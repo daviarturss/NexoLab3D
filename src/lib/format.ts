@@ -78,7 +78,7 @@ export const SUPPLY_CATEGORY_LABELS: Record<string, string> = {
   FILAMENT: "Filamento (FDM)",
   RESIN: "Resina (SLA)",
   FINISHED_PRODUCT: "Produto Pronto (3D)",
-  PACKAGING: "Embalagem",
-  POST_PROCESSING: "Pós-processamento",
-  PART: "Peças / Acessórios",
+  PART: "Argolas, Correntes & Ferragens",
+  PACKAGING: "Embalagens & Sacolas",
+  POST_PROCESSING: "Acabamento & Verniz",
 };

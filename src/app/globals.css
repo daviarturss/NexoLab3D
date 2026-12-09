@@ -3,6 +3,13 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Tom de verde limão suavizado da NexoLab3D (menos neon, mais confortável) */
+  --color-lime-200: #c5e396;
+  --color-lime-300: #a5d365;
+  --color-lime-400: #8ec449;
+  --color-lime-500: #77ab37;
+  --color-lime-600: #608d2a;
 }
 
 * {

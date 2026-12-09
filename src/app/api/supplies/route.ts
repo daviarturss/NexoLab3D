@@ -15,7 +15,7 @@ const supplySchema = z.object({
   materialType: z.string().max(60).optional().nullable(),
   color: z.string().max(60).optional().nullable(),
   brand: z.string().max(60).optional().nullable(),
-  unit: z.enum(["g", "ml", "un"]).default("g"),
+  unit: z.enum(["g", "ml", "un", "pct", "m"]).default("g"),
   packageSize: z.coerce.number().positive(),
   currentStock: z.coerce.number().min(0),
   minStock: z.coerce.number().min(0),

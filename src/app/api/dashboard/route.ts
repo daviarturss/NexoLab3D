@@ -278,18 +278,20 @@ export async function GET(request: Request) {
         overdueCount: overdueTransactions.length,
         overdueTransactions: overdueTransactions.slice(0, 5),
       },
-      filaments: supplies.map((s) => ({
-        id: s.id,
-        name: s.name,
-        materialType: s.materialType,
-        color: s.color,
-        brand: s.brand,
-        currentStock: s.currentStock,
-        packageSize: s.packageSize,
-        minStock: s.minStock,
-        unit: s.unit,
-        unitCost: s.unitCost,
-      })),
+      filaments: supplies
+        .filter((s) => s.category === "FILAMENT")
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          materialType: s.materialType,
+          color: s.color,
+          brand: s.brand,
+          currentStock: s.currentStock,
+          packageSize: s.packageSize,
+          minStock: s.minStock,
+          unit: s.unit,
+          unitCost: s.unitCost,
+        })),
       recentOrders,
       upcomingTransactions,
     });

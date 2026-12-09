@@ -133,7 +133,10 @@ export default function EstoquePage() {
     setLoading(true);
     try {
       const res = await fetch("/api/supplies");
-      if (res.ok) setFilaments(await res.json());
+      if (res.ok) {
+        const all: Filament[] = await res.json();
+        setFilaments(all.filter((s) => s.category === "FILAMENT"));
+      }
     } finally {
       setLoading(false);
     }

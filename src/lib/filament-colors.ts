@@ -2,7 +2,7 @@ export const FILAMENT_COLOR_SWATCHES: { name: string; hex: string }[] = [
   { name: "Branco", hex: "#f4f4f5" },
   { name: "Preto", hex: "#18181b" },
   { name: "Cinza", hex: "#71717a" },
-  { name: "Verde Limão", hex: "#a3e635" },
+  { name: "Verde Limão", hex: "#8ec449" },
   { name: "Vermelho", hex: "#ef4444" },
   { name: "Azul", hex: "#3b82f6" },
   { name: "Amarelo", hex: "#facc15" },
