@@ -207,6 +207,8 @@ export function createBlankKitItem(
   };
 }
 
+export type KitPricingMode = "SUM" | "KIT_MARGIN" | "KIT_FIXED";
+
 export function KitBuilder({
   kitTitle,
   setKitTitle,
@@ -234,6 +236,11 @@ export function KitBuilder({
 }) {
   const router = useRouter();
   const [selectedPartToAdd, setSelectedPartToAdd] = useState("");
+  const [kitPricingMode, setKitPricingMode] = useState<KitPricingMode>("SUM");
+  const [kitTargetMarginPct, setKitTargetMarginPct] = useState<number>(
+    settings.defaultProfitMarginPct || 45
+  );
+  const [kitFixedSalePrice, setKitFixedSalePrice] = useState<number>(0);
   const [pixDiscountPct, setPixDiscountPct] = useState<number>(10);
   const [copied, setCopied] = useState(false);
 
@@ -296,7 +303,7 @@ export function KitBuilder({
     });
   }, [items, settings, supplies]);
 
-  // Totais consolidados do Kit + Cálculo à Vista no PIX
+  // Totais consolidados do Kit + Precificação Livre (Soma / Margem / Valor Fixo) + PIX
   const kitTotals = useMemo(() => {
     const totalPieces = calculatedItems.reduce(
       (sum, x) => sum + Math.max(1, x.item.quantity),
@@ -326,18 +333,71 @@ export function KitBuilder({
     const totalCost = round2(
       calculatedItems.reduce((sum, x) => sum + x.breakdown.totalCost, 0)
     );
-    const normalSalePrice = round2(
+    const sumItemsSalePrice = round2(
       calculatedItems.reduce((sum, x) => sum + x.breakdown.salePrice, 0)
     );
-    const normalFeesAndTaxes = round2(
+    const sumItemsFeesAndTaxes = round2(
       calculatedItems.reduce((sum, x) => sum + x.breakdown.feesAndTaxes, 0)
     );
+
+    // Alíquotas médias efetivas de imposto e taxa de cartão do kit
+    let effectiveTaxPct = settings.defaultTaxRatePct;
+    let effectivePaymentFeePct = settings.defaultPaymentFeePct;
+    if (calculatedItems.length > 0) {
+      if (totalCost > 0) {
+        effectiveTaxPct =
+          calculatedItems.reduce(
+            (sum, x) => sum + x.item.taxRatePct * x.breakdown.totalCost,
+            0
+          ) / totalCost;
+        effectivePaymentFeePct =
+          calculatedItems.reduce(
+            (sum, x) => sum + x.item.paymentFeePct * x.breakdown.totalCost,
+            0
+          ) / totalCost;
+      } else {
+        effectiveTaxPct =
+          calculatedItems.reduce((sum, x) => sum + x.item.taxRatePct, 0) /
+          calculatedItems.length;
+        effectivePaymentFeePct =
+          calculatedItems.reduce((sum, x) => sum + x.item.paymentFeePct, 0) /
+          calculatedItems.length;
+      }
+    }
+
+    let normalSalePrice = sumItemsSalePrice;
+    let normalFeesAndTaxes = sumItemsFeesAndTaxes;
+    let marginExceedsLimit = false;
+
+    if (kitPricingMode === "KIT_MARGIN") {
+      const safeMargin = Math.max(0, Number(kitTargetMarginPct) || 0);
+      const deductionRatio =
+        (safeMargin + effectiveTaxPct + effectivePaymentFeePct) / 100;
+      if (deductionRatio >= 0.95) {
+        marginExceedsLimit = true;
+      }
+      const denom = Math.max(0.05, 1 - Math.min(deductionRatio, 0.95));
+      normalSalePrice = round2(totalCost / denom);
+      normalFeesAndTaxes = round2(
+        normalSalePrice * ((effectiveTaxPct + effectivePaymentFeePct) / 100)
+      );
+    } else if (kitPricingMode === "KIT_FIXED") {
+      normalSalePrice = round2(Math.max(0, Number(kitFixedSalePrice) || 0));
+      normalFeesAndTaxes = round2(
+        normalSalePrice * ((effectiveTaxPct + effectivePaymentFeePct) / 100)
+      );
+    }
+
     const normalNetProfit = round2(
       normalSalePrice - totalCost - normalFeesAndTaxes
     );
     const normalMarginPct =
       normalSalePrice > 0
         ? round2((normalNetProfit / normalSalePrice) * 100)
+        : 0;
+    const normalMarkupPct =
+      totalCost > 0
+        ? round2(((normalSalePrice - totalCost) / totalCost) * 100)
         : 0;
 
     // Desconto PIX à vista (sem taxa de cartão, mantendo impostos proporcionais)
@@ -347,13 +407,17 @@ export function KitBuilder({
     const pixSavings = round2(normalSalePrice - pixSalePrice);
 
     // Imposto proporcional sobre o preço PIX (taxa de cartão = 0 no PIX)
-    const pixTaxCost = round2(
-      calculatedItems.reduce(
-        (sum, x) =>
-          sum + x.breakdown.salePrice * discountFactor * (x.item.taxRatePct / 100),
-        0
-      )
-    );
+    const pixTaxCost =
+      kitPricingMode === "SUM"
+        ? round2(
+            calculatedItems.reduce(
+              (sum, x) =>
+                sum +
+                x.breakdown.salePrice * discountFactor * (x.item.taxRatePct / 100),
+              0
+            )
+          )
+        : round2(pixSalePrice * (effectiveTaxPct / 100));
     const pixNetProfit = round2(pixSalePrice - totalCost - pixTaxCost);
     const pixMarginPct =
       pixSalePrice > 0 ? round2((pixNetProfit / pixSalePrice) * 100) : 0;
@@ -396,10 +460,15 @@ export function KitBuilder({
       failureCost,
       extraCost,
       totalCost,
+      sumItemsSalePrice,
+      effectiveTaxPct: round2(effectiveTaxPct),
+      effectivePaymentFeePct: round2(effectivePaymentFeePct),
+      marginExceedsLimit,
       normalSalePrice,
       normalFeesAndTaxes,
       normalNetProfit,
       normalMarginPct,
+      normalMarkupPct,
       safeDiscount,
       pixSalePrice,
       pixSavings,
@@ -410,7 +479,15 @@ export function KitBuilder({
       supplyUsage,
       stockAlerts,
     };
-  }, [calculatedItems, pixDiscountPct]);
+  }, [
+    calculatedItems,
+    pixDiscountPct,
+    kitPricingMode,
+    kitTargetMarginPct,
+    kitFixedSalePrice,
+    settings.defaultTaxRatePct,
+    settings.defaultPaymentFeePct,
+  ]);
 
   function updateItem(uid: string, patch: Partial<KitItemDraft>) {
     setItems((prev) =>
@@ -607,14 +684,36 @@ export function KitBuilder({
         orderPaymentMethod === "PIX" &&
         applyPixDiscountOnOrder &&
         kitTotals.safeDiscount > 0;
-      const discountFactor = usePixPrice ? 1 - kitTotals.safeDiscount / 100 : 1;
+      const targetOrderSale = usePixPrice
+        ? kitTotals.pixSalePrice
+        : kitTotals.normalSalePrice;
+
+      // Pesos proporcionais para distribuir o valor final do kit sem diferença de centavos
+      const rawWeights = calculatedItems.map(({ item, breakdown }) => {
+        if (kitPricingMode === "SUM" && kitTotals.sumItemsSalePrice > 0) {
+          return breakdown.salePrice;
+        }
+        if (kitTotals.totalCost > 0) {
+          return breakdown.totalCost;
+        }
+        return Math.max(1, item.quantity);
+      });
+      const weightSum = rawWeights.reduce((acc, w) => acc + w, 0) || 1;
+      let allocatedSale = 0;
 
       const orderItemsPayload = calculatedItems.map(
-        ({ item, breakdown, printTimeHours }) => {
-          const itemSale = round2(breakdown.salePrice * discountFactor);
+        ({ item, breakdown, printTimeHours }, idx) => {
+          const isLast = idx === calculatedItems.length - 1;
+          const itemSale = isLast
+            ? round2(Math.max(0, targetOrderSale - allocatedSale))
+            : round2(targetOrderSale * (rawWeights[idx] / weightSum));
+          allocatedSale = round2(allocatedSale + itemSale);
+
           const itemFees = usePixPrice
             ? round2(itemSale * (item.taxRatePct / 100))
-            : breakdown.feesAndTaxes;
+            : round2(
+                itemSale * ((item.taxRatePct + item.paymentFeePct) / 100)
+              );
           const itemProfit = round2(itemSale - breakdown.totalCost - itemFees);
 
           return {
@@ -1279,10 +1378,134 @@ export function KitBuilder({
             </Badge>
           </div>
 
+          {/* Controle de Precificação Final do Kit (Soma / Margem / Valor Livre) */}
+          <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-950/90 p-3.5">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                Precificação do Kit
+              </span>
+              {kitPricingMode !== "SUM" && kitTotals.sumItemsSalePrice > 0 && (
+                <span className="text-[11px] text-zinc-500 tabular-nums">
+                  Soma base: {formatBRL(kitTotals.sumItemsSalePrice)}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setKitPricingMode("SUM")}
+                className={`rounded-lg px-2 py-1.5 font-bold transition ${
+                  kitPricingMode === "SUM"
+                    ? "bg-lime-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Soma Peças
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    kitPricingMode !== "KIT_MARGIN" &&
+                    kitTotals.normalMarginPct > 0 &&
+                    kitTotals.normalMarginPct < 85
+                  ) {
+                    setKitTargetMarginPct(Math.round(kitTotals.normalMarginPct));
+                  }
+                  setKitPricingMode("KIT_MARGIN");
+                }}
+                className={`rounded-lg px-2 py-1.5 font-bold transition ${
+                  kitPricingMode === "KIT_MARGIN"
+                    ? "bg-lime-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Margem (%)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (kitPricingMode !== "KIT_FIXED") {
+                    setKitFixedSalePrice(kitTotals.normalSalePrice);
+                  }
+                  setKitPricingMode("KIT_FIXED");
+                }}
+                className={`rounded-lg px-2 py-1.5 font-bold transition ${
+                  kitPricingMode === "KIT_FIXED"
+                    ? "bg-lime-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Valor Livre
+              </button>
+            </div>
+
+            {kitPricingMode === "KIT_MARGIN" && (
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-zinc-400">
+                    Margem líquida do kit (%)
+                  </span>
+                  <div className="w-24">
+                    <NumberInput
+                      min={0}
+                      max={85}
+                      value={kitTargetMarginPct}
+                      onChange={setKitTargetMarginPct}
+                      placeholder="45"
+                      className="w-full rounded-lg border border-zinc-700 bg-black px-2.5 py-1 text-right text-xs font-bold text-lime-400 tabular-nums focus:border-lime-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={80}
+                  step={1}
+                  value={Math.min(80, Math.max(0, kitTargetMarginPct))}
+                  onChange={(e) => setKitTargetMarginPct(Number(e.target.value))}
+                  className="w-full accent-lime-400"
+                />
+                {kitTotals.marginExceedsLimit && (
+                  <p className="rounded-lg bg-rose-500/20 px-2.5 py-1.5 text-[11px] text-rose-200">
+                    A soma de margem + impostos + taxas está próxima de 100%.
+                    Reduza a margem para um cálculo realista.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {kitPricingMode === "KIT_FIXED" && (
+              <div className="mt-3">
+                <label className="mb-1 block text-xs text-zinc-400">
+                  Valor Final do Kit para o Cliente (R$)
+                </label>
+                <NumberInput
+                  min={0}
+                  value={kitFixedSalePrice}
+                  onChange={setKitFixedSalePrice}
+                  placeholder="0"
+                  className="w-full rounded-xl border border-lime-400/50 bg-black px-3.5 py-2 text-lg font-bold text-lime-400 tabular-nums focus:border-lime-400 focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Valor definido livremente — já aplica no lucro, no PIX e no
+                  orçamento do WhatsApp.
+                </p>
+              </div>
+            )}
+          </div>
+
           {/* Preço Normal vs Preço PIX */}
           <div className="mt-4 flex flex-col gap-3 border-b border-zinc-800 pb-5 sm:flex-row sm:items-baseline sm:justify-between">
             <div>
-              <p className="text-xs text-zinc-400">Valor Total do Kit</p>
+              <p className="text-xs text-zinc-400">
+                {kitPricingMode === "KIT_FIXED"
+                  ? "Valor Final Definido"
+                  : kitPricingMode === "KIT_MARGIN"
+                    ? "Valor do Kit (por Margem)"
+                    : "Valor Total do Kit"}
+              </p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
                 {formatBRL(kitTotals.normalSalePrice)}
               </p>
@@ -1299,7 +1522,8 @@ export function KitBuilder({
                 {formatBRL(kitTotals.normalNetProfit)}
               </p>
               <p className="text-xs text-zinc-400 tabular-nums">
-                Margem {formatPct(kitTotals.normalMarginPct)}
+                Margem {formatPct(kitTotals.normalMarginPct)} • Markup{" "}
+                {formatPct(kitTotals.normalMarkupPct, 0)}
               </p>
             </div>
           </div>
@@ -1473,6 +1697,16 @@ export function KitBuilder({
               <span>Custo Total do Kit</span>
               <span className="tabular-nums">
                 {formatBRL(kitTotals.totalCost)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-zinc-400">
+              <span>
+                Impostos ({kitTotals.effectiveTaxPct}%) + Taxa Pagto (
+                {kitTotals.effectivePaymentFeePct}%)
+              </span>
+              <span className="tabular-nums">
+                {formatBRL(kitTotals.normalFeesAndTaxes)}
               </span>
             </div>
 
