@@ -20,6 +20,8 @@ import {
   RotateCcw,
   UserPlus,
   X,
+  Package,
+  Plus,
 } from "lucide-react";
 import {
   PageHeader,
@@ -28,6 +30,11 @@ import {
   Badge,
   NumberInput,
 } from "@/components/UiPrimitives";
+import {
+  KitBuilder,
+  KitItemDraft,
+  createKitItemFromSavedPart,
+} from "@/components/KitBuilder";
 import {
   calculate3DPricing,
   PricingMode,
@@ -124,6 +131,11 @@ export default function CalculadoraPage() {
   const [partSearch, setPartSearch] = useState("");
   const [loadedPartId, setLoadedPartId] = useState<string | null>(null);
   const [savingPart, setSavingPart] = useState(false);
+
+  // Modo Calculadora: Peça Única ou Montar Kit
+  const [calculatorTab, setCalculatorTab] = useState<"SINGLE" | "KIT">("SINGLE");
+  const [kitTitle, setKitTitle] = useState("");
+  const [kitItems, setKitItems] = useState<KitItemDraft[]>([]);
 
   const [settings, setSettings] = useState<SettingsData>({
     companyName: "NexoLab3D",
@@ -450,6 +462,7 @@ export default function CalculadoraPage() {
   }
 
   function loadPartIntoCalculator(part: SavedPartItem) {
+    setCalculatorTab("SINGLE");
     setLoadedPartId(part.id);
     setPieceTitle(part.name);
     setTechnology(part.technology);
@@ -491,6 +504,52 @@ export default function CalculadoraPage() {
     setToast({
       type: "success",
       message: `Peça "${part.name}" carregada na calculadora! Ajuste a quantidade ou salve como pedido.`,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function addSavedPartToKit(part: SavedPartItem) {
+    const draft = createKitItemFromSavedPart(part, printers, supplies);
+    setKitItems((prev) => [...prev, draft]);
+    setCalculatorTab("KIT");
+    setToast({
+      type: "success",
+      message: `"${part.name}" adicionada ao kit!`,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function addCurrentPieceToKit() {
+    const draft: KitItemDraft = {
+      uid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: pieceTitle.trim() || `Peça ${kitItems.length + 1}`,
+      technology,
+      printerId: selectedPrinterId,
+      supplyId: selectedSupplyId,
+      quantity: Math.max(1, Number(quantity) || 1),
+      materialPerUnit,
+      filamentPricePerKg,
+      printHours,
+      printMinutes,
+      laborMinutes,
+      extraCost,
+      powerWatts,
+      printerPurchaseCost,
+      printerLifespanHours,
+      printerMaintenancePerHour,
+      failureRatePct,
+      taxRatePct,
+      paymentFeePct,
+      mode,
+      targetMarginPct,
+      fixedSalePrice,
+      expanded: false,
+    };
+    setKitItems((prev) => [...prev, draft]);
+    setCalculatorTab("KIT");
+    setToast({
+      type: "success",
+      message: `"${draft.name}" enviada para o Kit! Adicione mais peças ou ajuste o desconto no PIX.`,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -681,7 +740,7 @@ export default function CalculadoraPage() {
     <div>
       <PageHeader
         title="Calculadora de Precificação 3D"
-        description="Simule custos reais, salve peças no seu histórico para reutilizar em futuras vendas ou gere um pedido direto."
+        description="Simule custos reais de peças individuais ou monte kits personalizados com desconto à vista no PIX."
         actions={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
             <a
@@ -691,37 +750,107 @@ export default function CalculadoraPage() {
               <History className="h-3.5 w-3.5 text-lime-400" />
               Peças Salvas ({savedParts.length})
             </a>
-            <div className="grid flex-1 grid-cols-2 rounded-xl border border-zinc-800 bg-zinc-900 p-1 sm:inline-flex sm:flex-none">
-              <button
-                type="button"
-                onClick={() => handleTechnologyChange("FDM")}
-                className={`rounded-lg px-2.5 py-1.5 text-center text-xs font-bold transition sm:px-4 ${
-                  technology === "FDM"
-                    ? "bg-lime-400 text-zinc-950 shadow-xs"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                FDM
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTechnologyChange("SLA")}
-                className={`rounded-lg px-2.5 py-1.5 text-center text-xs font-bold transition sm:px-4 ${
-                  technology === "SLA"
-                    ? "bg-lime-400 text-zinc-950 shadow-xs"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                SLA
-              </button>
-            </div>
+            {calculatorTab === "SINGLE" && (
+              <div className="grid flex-1 grid-cols-2 rounded-xl border border-zinc-800 bg-zinc-900 p-1 sm:inline-flex sm:flex-none">
+                <button
+                  type="button"
+                  onClick={() => handleTechnologyChange("FDM")}
+                  className={`rounded-lg px-2.5 py-1.5 text-center text-xs font-bold transition sm:px-4 ${
+                    technology === "FDM"
+                      ? "bg-lime-400 text-zinc-950 shadow-xs"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  FDM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTechnologyChange("SLA")}
+                  className={`rounded-lg px-2.5 py-1.5 text-center text-xs font-bold transition sm:px-4 ${
+                    technology === "SLA"
+                      ? "bg-lime-400 text-zinc-950 shadow-xs"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  SLA
+                </button>
+              </div>
+            )}
           </div>
         }
       />
 
+      {/* Seletor de Modo: Peça Única x Montar Kit */}
+      <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:inline-flex sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setCalculatorTab("SINGLE")}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
+              calculatorTab === "SINGLE"
+                ? "bg-lime-400 text-zinc-950 shadow-sm"
+                : "text-zinc-300 hover:bg-zinc-800/80 hover:text-white"
+            }`}
+          >
+            <Layers className="h-4 w-4" />
+            Peça Única
+          </button>
+          <button
+            type="button"
+            onClick={() => setCalculatorTab("KIT")}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
+              calculatorTab === "KIT"
+                ? "bg-lime-400 text-zinc-950 shadow-sm"
+                : "text-zinc-300 hover:bg-zinc-800/80 hover:text-white"
+            }`}
+          >
+            <Package className="h-4 w-4" />
+            Montar Kit
+            {kitItems.length > 0 && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                  calculatorTab === "KIT"
+                    ? "bg-zinc-950/20 text-zinc-950"
+                    : "bg-lime-400/20 text-lime-300"
+                }`}
+              >
+                {kitItems.reduce(
+                  (acc, item) => acc + Math.max(1, Number(item.quantity) || 1),
+                  0
+                )}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <p className="px-2 text-xs text-zinc-400">
+          {calculatorTab === "SINGLE"
+            ? "Precifique uma peça ou lote igual e salve no histórico."
+            : "Combine várias peças (chaveiros, brindes ou pedidos mistos) em um valor único com desconto no PIX."}
+        </p>
+      </div>
+
       <ToastBanner toast={toast} onClose={() => setToast(null)} />
 
-      {loadedPart && (
+      {calculatorTab === "KIT" ? (
+        <KitBuilder
+          kitTitle={kitTitle}
+          setKitTitle={setKitTitle}
+          items={kitItems}
+          setItems={setKitItems}
+          printers={printers}
+          supplies={supplies}
+          customers={customers}
+          onCustomerCreated={(created) =>
+            setCustomers((prev) => [created, ...prev])
+          }
+          savedParts={savedParts}
+          settings={settings}
+          onToast={(t) => setToast(t)}
+        />
+      ) : (
+        <>
+          {loadedPart && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lime-400/30 bg-lime-400/10 px-4 py-2.5 text-xs text-lime-200">
           <div className="flex items-center gap-2">
             <Bookmark className="h-4 w-4 text-lime-400" />
@@ -1246,6 +1375,15 @@ export default function CalculadoraPage() {
                 </button>
               </div>
 
+              <button
+                type="button"
+                onClick={addCurrentPieceToKit}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900/90 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-lime-400/50 hover:text-lime-300"
+              >
+                <Package className="h-3.5 w-3.5 text-lime-400" />
+                + Adicionar esta Peça ao Kit
+              </button>
+
               {loadedPartId && (
                 <button
                   type="button"
@@ -1260,6 +1398,8 @@ export default function CalculadoraPage() {
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* Histórico de Peças Salvas */}
       <section
@@ -1389,14 +1529,24 @@ export default function CalculadoraPage() {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => loadPartIntoCalculator(part)}
-                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-lime-400/15 px-3 py-2 text-xs font-bold text-lime-300 ring-1 ring-lime-400/25 transition hover:bg-lime-400 hover:text-zinc-950"
-                  >
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                    Usar esta Peça na Calculadora
-                  </button>
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => loadPartIntoCalculator(part)}
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-lime-400/15 px-3 py-2 text-xs font-bold text-lime-300 ring-1 ring-lime-400/25 transition hover:bg-lime-400 hover:text-zinc-950"
+                    >
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      Usar na Calculadora
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addSavedPartToKit(part)}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-bold text-zinc-200 transition hover:border-lime-400/50 hover:bg-zinc-800 hover:text-lime-300"
+                    >
+                      <Plus className="h-3.5 w-3.5 text-lime-400" />
+                      Adicionar ao Kit
+                    </button>
+                  </div>
                 </div>
               );
             })}
